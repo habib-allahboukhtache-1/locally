@@ -90,6 +90,8 @@ Zero cloud calls, zero telemetry, zero API keys required. **Locally** connects t
 | `npm run db:generate` | Regenerate the Prisma client (`prisma generate`) |
 | `npm test` | Run the Vitest suite in watch mode |
 | `npm run test:ci` | Run the Vitest suite once (CI-friendly) |
+| `npm run mcp:build` | Compile the MCP server to `dist-mcp/` |
+| `npm run mcp:server` | Run the MCP server on stdio (for MCP clients) |
 
 ### Testing
 
@@ -102,6 +104,52 @@ npm run test:ci
 ```
 
 CI (`.github/workflows/ci.yml`) runs exactly this sequence plus lint, typecheck, and a production build on every push and pull request.
+
+---
+
+## MCP server
+
+Locally ships a [Model Context Protocol](https://modelcontextprotocol.io) server so external
+agents (Claude Desktop, Cursor, VS Code, …) can read your registered workspaces through the
+same guarded tools the in-app agent uses.
+
+Build and run (stdio transport — the client spawns the process):
+
+```bash
+npm run mcp:build   # compiles mcp/server.ts to dist-mcp/
+npm run mcp:server  # or point your MCP client at this command
+```
+
+Client configuration (Claude Desktop `claude_desktop_config.json`, Cursor, VS Code — same shape):
+
+```json
+{
+  "mcpServers": {
+    "locally": {
+      "command": "node",
+      "args": ["/absolute/path/to/locally/dist-mcp/mcp/server.js"]
+    }
+  }
+}
+```
+
+Tools (v1 is **read-only** — mutating tools like edits, commands, and checkpoint restore are
+intentionally not exposed):
+
+| Tool | What it does |
+| --- | --- |
+| `list_workspaces` | Lists registered IDE workspaces (id, name, root path) |
+| `list_files` | Lists a directory inside a workspace (dependencies/VCS folders excluded) |
+| `read_file` | Reads a text file with line numbers + optional range (binary/oversized refused) |
+| `search_files` | Case-insensitive text search across workspace files |
+| `workspace_summary` | File counts, top extensions, and project markers |
+
+Security model: the server runs as a local stdio subprocess of your MCP client (same OS user,
+no network surface, no session token). Every path still passes through the `fsGuard` workspace
+jail — `..` traversal and symlink escapes are rejected before any file I/O. Workspace selection:
+pass `workspaceId` from `list_workspaces`, or set `LOCALCHAT_MCP_WORKSPACE_ID`, or
+`LOCALCHAT_WORKSPACE_ROOT` to point at a folder directly; with exactly one registered workspace
+it is selected automatically. The database must exist first (`npm run db:push`).
 
 ---
 
