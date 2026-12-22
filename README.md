@@ -107,6 +107,29 @@ CI (`.github/workflows/ci.yml`) runs exactly this sequence plus lint, typecheck,
 
 ---
 
+## Conversation export/import
+
+Conversations can be backed up, moved between machines, and shared:
+
+- **Export JSON** — download button on each sidebar conversation (re-importable, format `locally-conversation-export` v1: config + ordered messages with timestamps)
+- **Export Markdown** — Export button in the chat header (human-readable transcript with role sections)
+- **Import JSON** — Import conversation button in the sidebar footer; picking a file creates a **new** conversation with fresh IDs (originals are never modified) and opens it
+
+Direct API equivalents:
+
+```bash
+curl -OJ "http://localhost:3000/api/conversations/<id>/export?format=json"
+curl -OJ "http://localhost:3000/api/conversations/<id>/export?format=markdown"
+curl -X POST http://localhost:3000/api/conversations/import \
+  -H "Content-Type: application/json" -d @conversation.json
+```
+
+Imports are validated server-side: roles must be `user|assistant|system|info`, at most 5,000
+messages / 200k chars per message / 10M chars total, `maxTokens ≤ contextLength`, and config
+values are clamped like normal conversation creation.
+
+---
+
 ## MCP server
 
 Locally ships a [Model Context Protocol](https://modelcontextprotocol.io) server so external
