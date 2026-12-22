@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import { motion, AnimatePresence } from 'motion/react';
 import {
@@ -14,6 +14,8 @@ import {
   X,
   PanelLeftClose,
   Command,
+  Download,
+  Upload,
 } from 'lucide-react';
 import CoreOrb from './CoreOrb';
 import CommandPalette from './CommandPalette';
@@ -51,6 +53,8 @@ export default function SidebarClient({
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editTitle, setEditTitle] = useState('');
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [importError, setImportError] = useState<string | null>(null);
+  const importInputRef = useRef<HTMLInputElement>(null);
   const shortcutLabel = useShortcutLabel();
 
   useEffect(() => {
@@ -128,6 +132,41 @@ export default function SidebarClient({
         router.push('/chat');
       }
       router.refresh();
+    }
+  };
+
+  const handleExportJson = (e: React.MouseEvent, id: string) => {
+    e.stopPropagation();
+    const link = document.createElement('a');
+    link.href = `/api/conversations/${id}/export?format=json`;
+    link.download = '';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+  };
+
+  const handleImportFile = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+    setImportError(null);
+    try {
+      const payload = JSON.parse(await file.text());
+      const res = await fetch('/api/conversations/import', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setImportError(data.error || 'Import failed');
+        return;
+      }
+      setIsMobileOpen(false);
+      router.push(`/chat/${data.id}`);
+      router.refresh();
+    } catch {
+      setImportError('Could not read that file as JSON');
     }
   };
 
@@ -266,6 +305,15 @@ export default function SidebarClient({
                     </button>
                     <button
                       type="button"
+                      onClick={(e) => handleExportJson(e, conv.id)}
+                      className="p-1 rounded-md text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-white/10 transition-colors"
+                      title="Export conversation (JSON)"
+                      aria-label="Export conversation as JSON"
+                    >
+                      <Download className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      type="button"
                       onClick={(e) => startEditing(e, conv.id, conv.title)}
                       className="p-1 rounded-md text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-white/10 transition-colors"
                       title="Rename"
@@ -373,7 +421,32 @@ export default function SidebarClient({
       </div>
 
       {/* Footer Shortcut */}
-      <div className="p-3 border-t border-[var(--border-subtle)] shrink-0">
+      <div className="p-3 border-t border-[var(--border-subtle)] shrink-0 space-y-2">
+        <input
+          ref={importInputRef}
+          type="file"
+          accept="application/json,.json"
+          className="hidden"
+          aria-hidden="true"
+          tabIndex={-1}
+          onChange={handleImportFile}
+        />
+        <button
+          type="button"
+          onClick={() => {
+            setImportError(null);
+            importInputRef.current?.click();
+          }}
+          className="w-full flex items-center gap-2 px-3 py-2 rounded-xl bg-[var(--bg-base)] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors"
+        >
+          <Upload className="w-3.5 h-3.5 text-[var(--accent-secondary)]" />
+          Import conversation
+        </button>
+        {importError && (
+          <p role="alert" className="px-1 text-[11px] text-red-300">
+            {importError}
+          </p>
+        )}
         <button
           type="button"
           onClick={() => window.dispatchEvent(new CustomEvent('localchat:open-palette'))}

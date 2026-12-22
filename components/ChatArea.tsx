@@ -22,6 +22,7 @@ import {
   Code2,
   Brain,
   User,
+  Download,
 } from 'lucide-react';
 import CoreOrb, { CoreState } from './CoreOrb';
 import ConfigModal, { ConfigState, DEFAULT_CONFIG } from './ConfigModal';
@@ -688,6 +689,26 @@ export default function ChatArea({
           >
             <span>{shortcutLabel}</span>
           </button>
+
+          {conversationId && (
+            <button
+              type="button"
+              onClick={() => {
+                const link = document.createElement('a');
+                link.href = `/api/conversations/${conversationId}/export?format=markdown`;
+                link.download = '';
+                document.body.appendChild(link);
+                link.click();
+                link.remove();
+              }}
+              className="inline-flex items-center gap-2 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-white/5 px-3 py-1.5 rounded-xl border border-[var(--border-subtle)] transition-colors"
+              title="Export conversation as Markdown"
+              aria-label="Export conversation as Markdown"
+            >
+              <Download className="w-4 h-4" />
+              <span className="hidden sm:inline">Export</span>
+            </button>
+          )}
 
           <button
             type="button"
