@@ -98,6 +98,19 @@ export class OllamaAdapter implements ModelProvider {
     }
   }
 
+  async pullModel(modelName: string): Promise<Response> {
+    try {
+      return await fetch(`${this.baseUrl}/api/pull`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: modelName, stream: true }),
+      });
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Connection failed';
+      throw new ProviderError(`Failed to connect to Ollama: ${msg}`, ErrorCodes.CONNECTION_REFUSED, this.id);
+    }
+  }
+
   async chat(request: ChatRequest): Promise<ReadableStream> {
     const optionsPayload: Record<string, unknown> = {};
     const payload: {
