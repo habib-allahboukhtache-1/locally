@@ -85,7 +85,23 @@ Zero cloud calls, zero telemetry, zero API keys required. **Locally** connects t
 | `npm run build` | Build the production Next.js bundle |
 | `npm run start` | Run the production Next.js server |
 | `npm run lint` | Run ESLint across the codebase |
-| `npm test` | Run the Vitest test suite |
+| `npm run typecheck` | Generate Next route types and run `tsc --noEmit` (required on a fresh clone before `tsc`) |
+| `npm run db:push` | Sync the SQLite database schema (`prisma db push`) |
+| `npm run db:generate` | Regenerate the Prisma client (`prisma generate`) |
+| `npm test` | Run the Vitest suite in watch mode |
+| `npm run test:ci` | Run the Vitest suite once (CI-friendly) |
+
+### Testing
+
+The Vitest suite runs against a real (throwaway) Prisma/SQLite database, so prepare it first — on a fresh clone, tests fail with "table does not exist" until the schema is pushed:
+
+```bash
+npm run db:generate
+npm run db:push
+npm run test:ci
+```
+
+CI (`.github/workflows/ci.yml`) runs exactly this sequence plus lint, typecheck, and a production build on every push and pull request.
 
 ---
 
