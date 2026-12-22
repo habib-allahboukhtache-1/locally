@@ -54,11 +54,17 @@ describe('Model Doctor fit logic', () => {
     expect(recommended[0].installed).toBe(false);
   });
 
-  it('detects installed models including the :latest tag', () => {
+  it('detects installed models by exact tag without conflating sibling tags', () => {
     const scan = fakeScan();
-    const recs = recommendModels(scan, ['llama3.2:latest']);
-    const small = recs.find((r) => r.name === 'llama3.2:1b');
-    expect(small?.installed).toBe(true);
+    const recs = recommendModels(scan, ['llama3.2:3b', 'llama3.2:latest']);
+    expect(recs.find((r) => r.name === 'llama3.2:3b')?.installed).toBe(true);
+    expect(recs.find((r) => r.name === 'llama3.2:1b')?.installed).toBe(false);
+  });
+
+  it('matches an untagged catalog entry against an installed :latest name', () => {
+    const catalog = [{ name: 'mistral', sizeGb: 4.1, quality: 7, specialty: 'test' }];
+    const recs = recommendModels(fakeScan(), ['mistral:latest'], catalog);
+    expect(recs[0].installed).toBe(true);
   });
 
   it('sorts installed models first', () => {

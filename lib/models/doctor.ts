@@ -128,10 +128,14 @@ export function fitFor(scan: HardwareScan, sizeGb: number): Fit {
 }
 
 function isInstalled(installedNames: string[], catalogName: string): boolean {
-  const catalogBase = catalogName.split(':')[0];
+  const target = catalogName.toLowerCase();
+  const targetBase = target.split(':')[0];
   return installedNames.some((raw) => {
     const name = raw.toLowerCase();
-    return name === catalogName || (name === `${catalogBase}:latest` && !catalogName.includes(':latest'));
+    if (name === target) return true;
+    if (name === `${targetBase}:latest` && !target.includes(':')) return true;
+    if (target === `${name}:latest`) return true;
+    return false;
   });
 }
 
