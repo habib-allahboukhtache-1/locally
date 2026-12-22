@@ -40,6 +40,9 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
+# MCP server build output
+/dist-mcp/
+
 # localchat runtime data & secrets
 /.localchat/
 /prisma/*.db

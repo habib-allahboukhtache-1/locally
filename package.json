@@ -12,6 +12,8 @@
     "test:ci": "vitest run",
     "db:push": "prisma db push",
     "db:generate": "prisma generate",
+    "mcp:build": "tsc -p tsconfig.mcp.json",
+    "mcp:server": "node dist-mcp/mcp/server.js",
     "ide:sidecar": "node server/ide-sidecar.mjs"
   },
   "dependencies": {
