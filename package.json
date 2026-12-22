@@ -9,6 +9,9 @@
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest",
+    "test:ci": "vitest run",
+    "db:push": "prisma db push",
+    "db:generate": "prisma generate",
     "ide:sidecar": "node server/ide-sidecar.mjs"
   },
   "dependencies": {
