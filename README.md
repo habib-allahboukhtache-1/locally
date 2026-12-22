@@ -6,7 +6,7 @@ Zero cloud calls, zero telemetry, zero API keys required. **Locally** connects t
 
 - **Locally Chat (`/chat`)** — Fast streaming conversations with collapsible `<think>` reasoning, live `tok/s` & time-to-first-token telemetry, context usage meter, message branching on edit, model switching, command palette (`Ctrl+K` / `⌘K`), and local SQLite history.
 - **Locally IDE (`/ide`)** — An agentic code workspace for any local folder featuring a Monaco editor with custom theme & bracket colorization, real `tsc` + ESLint diagnostics, integrated `xterm.js` + `node-pty` terminal, auto-detected live app preview, Mission Control task cards, diff review, and one-click checkpoints.
-- **Models & Runtimes (`/models`)** — Auto-discovers installed local models with size, quantization, context length, and tool-calling capability checks.
+- **Models & Runtimes (`/models`)** — Auto-discovers installed local models with size, quantization, context length, and tool-calling capability checks, plus a **Model Doctor** that scans your hardware, recommends models that fit, and pulls them in one click.
 
 ---
 
@@ -127,6 +127,26 @@ curl -X POST http://localhost:3000/api/conversations/import \
 Imports are validated server-side: roles must be `user|assistant|system|info`, at most 5,000
 messages / 200k chars per message / 10M chars total, `maxTokens ≤ contextLength`, and config
 values are clamped like normal conversation creation.
+
+---
+
+## Model Doctor
+
+The **Model Doctor** section on `/models` scans your machine and tells you which Ollama models will actually run well:
+
+- **Hardware scan** — CPU model/cores, system RAM (total + free), and GPU via `nvidia-smi` (NVIDIA VRAM) or Apple Silicon unified memory.
+- **Honest fit tiers** — estimated from each model's quantized download size against effective memory: **Fits comfortably** (≤ 60%), **Tight fit** (≤ 90%), or **Too large**. Installed models and the best comfortable pick are flagged.
+- **One-click pull** — start a pull directly from a recommendation card and watch live progress; oversized models and offline Ollama are disabled with a clear reason.
+
+```bash
+curl http://localhost:3000/api/models/doctor
+curl -X POST http://localhost:3000/api/models/pull \
+  -H "Content-Type: application/json" -d '{"model":"llama3.2:3b"}'
+```
+
+Pull requests are restricted to valid Ollama model names (no flags, paths, or shell
+metacharacters) and stream `application/x-ndjson` progress events. If Ollama is offline the
+doctor still returns hardware-based recommendations.
 
 ---
 
