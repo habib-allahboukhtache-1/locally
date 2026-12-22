@@ -3,13 +3,28 @@ import net from 'net';
 import fs from 'fs';
 import path from 'path';
 import crypto from 'crypto';
-import { spawn } from 'child_process';
+import { spawn, execFileSync } from 'child_process';
 import { WebSocketServer } from 'ws';
 import pty from 'node-pty';
 
 const SESSION_DIR = path.join(process.cwd(), '.localchat');
 const SESSION_FILE = path.join(SESSION_DIR, 'ide-session.json');
 const ARTIFACTS_DIR = path.join(SESSION_DIR, 'artifacts');
+
+// The 0o600 mode is ignored on Windows (NTFS ACLs govern there), so
+// restrict the token file to the current user explicitly. Best-effort.
+function restrictTokenFilePermissions(file) {
+  if (process.platform !== 'win32') return;
+  const user = process.env.USERNAME;
+  if (!user) return;
+  try {
+    execFileSync('icacls', [file, '/inheritance:r', '/grant:r', `${user}:F`], {
+      stdio: 'ignore',
+    });
+  } catch {
+    // best-effort hardening only
+  }
+}
 
 function loadOrCreateSession() {
   try {
@@ -31,6 +46,7 @@ function loadOrCreateSession() {
     sidecarPort: Number(process.env.LOCALCHAT_IDE_SIDECAR_PORT || 3098),
   };
   fs.writeFileSync(SESSION_FILE, JSON.stringify(session, null, 2), { mode: 0o600 });
+  restrictTokenFilePermissions(SESSION_FILE);
   return session;
 }
 

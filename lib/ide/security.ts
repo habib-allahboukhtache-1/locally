@@ -1,6 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import crypto from 'crypto';
+import { execFileSync } from 'child_process';
 
 export interface IdeSessionInfo {
   token: string;
@@ -13,6 +14,22 @@ const DEFAULT_SIDECAR_PORT = Number(process.env.LOCALCHAT_IDE_SIDECAR_PORT || 30
 
 declare global {
   var __localchatIdeSession: IdeSessionInfo | undefined;
+}
+
+// The 0o600 mode is ignored on Windows (NTFS ACLs govern there), so
+// restrict the token file to the current user explicitly. Best-effort:
+// any failure leaves the default ACLs in place rather than breaking startup.
+function restrictTokenFilePermissions(file: string) {
+  if (process.platform !== 'win32') return;
+  const user = process.env.USERNAME;
+  if (!user) return;
+  try {
+    execFileSync('icacls', [file, '/inheritance:r', '/grant:r', `${user}:F`], {
+      stdio: 'ignore',
+    });
+  } catch {
+    // best-effort hardening only
+  }
 }
 
 export function getIdeSession(): IdeSessionInfo {
@@ -42,6 +59,7 @@ export function getIdeSession(): IdeSessionInfo {
     sidecarPort: DEFAULT_SIDECAR_PORT,
   };
   fs.writeFileSync(SESSION_FILE, JSON.stringify(session, null, 2), { mode: 0o600 });
+  restrictTokenFilePermissions(SESSION_FILE);
   globalThis.__localchatIdeSession = session;
   return session;
 }
