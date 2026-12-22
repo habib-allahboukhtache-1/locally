@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
 import RuntimeStatus, { ProviderScanState } from '@/components/RuntimeStatus';
 import ModelList, { ModelInfo } from '@/components/ModelList';
+import ModelDoctor from '@/components/ModelDoctor';
 import NeuralField from '@/components/NeuralField';
 import ModeSwitchBar from '@/components/ModeSwitchBar';
 
@@ -122,6 +123,8 @@ export default function ModelsScannerPage() {
         />
 
         {phase === 'ready' && <ModelList models={models} />}
+
+        <ModelDoctor onModelInstalled={scanRuntimes} />
       </div>
 
       <footer className="relative z-10 text-xs font-mono text-[var(--text-muted)]">
